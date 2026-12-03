@@ -1,0 +1,50 @@
+import org.teavm.gradle.api.OptimizationLevel
+
+plugins {
+    id 'java'
+    id 'com.github.xpenatan.gdx-teavm' version "$gdxTeaVMVersion"
+}
+
+eclipse.project.name = appName + '-teavm'
+
+// TeaVM compiles this module with Java 17 even if the rest of the project is lower.
+java.targetCompatibility = 17
+java.sourceCompatibility = 17
+
+dependencies {
+    implementation project(':core')
+    implementation "com.github.xpenatan.gdx-teavm:backend-web:$gdxTeaVMVersion"
+}
+
+// Debug tasks: gdx_teavm_web_js_build and gdx_teavm_web_js_run (http://localhost:8080).
+// Release tasks used by GitHub Pages: gdx_teavm_web_js_release_build.
+// Output: teavm/build/dist/js/release/webapp
+gdxTeaVM {
+    assets.from(rootProject.files('assets'))
+
+    webDefaults {
+        mainClass.set('com.egyir.teavm.TeaVMLauncher')
+        htmlTitle.set(appName)
+    }
+
+    js {
+        devServer {
+            enabled.set(true)
+            autoBuild.set(true)
+            autoReload.set(true)
+            optimization.set(OptimizationLevel.NONE)
+        }
+    }
+
+    js('release') {
+        obfuscated.set(true)
+        serverPort.set(8180)
+        optimization.set(OptimizationLevel.BALANCED)
+    }
+}
+
+tasks.register('run') {
+    dependsOn 'gdx_teavm_web_js_run'
+}
+
+build.dependsOn 'gdx_teavm_web_js_release_build'

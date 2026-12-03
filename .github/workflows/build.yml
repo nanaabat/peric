@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Test, desktop jar, and HTML5 build
+        run: chmod +x gradlew && ./gradlew test lwjgl3:jar teavm:gdx_teavm_web_js_release_build --no-daemon
+
+      - name: Upload desktop jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: Egyir-desktop
+          path: lwjgl3/build/libs/Egyir-*.jar
+          if-no-files-found: error
+
+  release:
+    name: Publish desktop jar
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Egyir-desktop
+          path: dist
+
+      - name: Attach the jar to a GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
+          name: ${{ github.ref_type == 'tag' && format('Egyir {0}', github.ref_name) || 'Egyir desktop (latest)' }}
+          prerelease: ${{ github.ref_type != 'tag' }}
+          make_latest: ${{ github.ref_type == 'tag' && 'true' || 'false' }}
+          files: dist/Egyir-*.jar
+          body: |
+            Runnable desktop jar for Egyir. Java 17 or newer.
+
+            ```
+            java -jar Egyir-1.0.0.jar
+            ```
+
+            The HTML5 build is deployed by the Pages workflow.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

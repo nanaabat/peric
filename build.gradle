@@ -1,0 +1,38 @@
+allprojects {
+    apply plugin: 'eclipse'
+    apply plugin: 'idea'
+
+    idea {
+        module {
+            outputDir = file('build/classes/java/main')
+            testOutputDir = file('build/classes/java/test')
+        }
+    }
+}
+
+configure(subprojects) {
+    apply plugin: 'java'
+
+    java.sourceCompatibility = 17
+    java.targetCompatibility = 17
+
+    compileJava {
+        options.encoding = 'UTF-8'
+        options.incremental = true
+    }
+    compileTestJava {
+        options.encoding = 'UTF-8'
+    }
+}
+
+subprojects {
+    version = projectVersion
+    ext.appName = appName
+    repositories {
+        mavenCentral()
+        maven { url = uri('https://teavm.org/maven/repository/') }
+        maven { url = uri('https://jitpack.io') }
+    }
+}
+
+eclipse.project.name = appName + '-parent'
