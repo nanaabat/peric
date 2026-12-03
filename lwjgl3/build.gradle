@@ -1,0 +1,71 @@
+plugins {
+    id 'application'
+}
+
+sourceSets.main.resources.srcDirs += [rootProject.file('assets')]
+
+application {
+    mainClass.set('com.egyir.lwjgl3.Lwjgl3Launcher')
+    applicationName = appName
+}
+eclipse.project.name = appName + '-lwjgl3'
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+    // Keep LWJGL current enough for Java 21+ without warnings from older natives.
+    constraints {
+        implementation("org.lwjgl:lwjgl:$lwjgl3Version")
+        implementation("org.lwjgl:lwjgl-glfw:$lwjgl3Version")
+        implementation("org.lwjgl:lwjgl-jemalloc:$lwjgl3Version")
+        implementation("org.lwjgl:lwjgl-openal:$lwjgl3Version")
+        implementation("org.lwjgl:lwjgl-opengl:$lwjgl3Version")
+        implementation("org.lwjgl:lwjgl-stb:$lwjgl3Version")
+    }
+}
+
+def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
+
+run {
+    workingDir = rootProject.file('assets')
+    if (JavaVersion.current().isJava9Compatible()) {
+        jvmArgs += ['--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED']
+    }
+    if (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_22)) {
+        jvmArgs += ['--sun-misc-unsafe-memory-access=deny']
+    }
+    if (os.contains('mac')) {
+        jvmArgs += '-XstartOnFirstThread'
+    }
+}
+
+tasks.withType(JavaExec).configureEach {
+    environment('__GL_THREADED_OPTIMIZATIONS', '0')
+}
+
+jar {
+    archiveFileName.set("${appName}-${projectVersion}.jar")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    dependsOn configurations.runtimeClasspath
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    exclude('META-INF/INDEX.LIST', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
+    manifest {
+        attributes(
+                'Main-Class': application.mainClass.get(),
+                'Enable-Native-Access': 'ALL-UNNAMED',
+                'Multi-Release': 'true',
+                'Add-Exports': 'java.base/jdk.internal.misc'
+        )
+    }
+    doLast {
+        archiveFile.get().asFile.setExecutable(true, false)
+    }
+}
+
+// Same fat jar, under the task name older libGDX docs called `dist`.
+tasks.register('dist') {
+    dependsOn 'jar'
+}

@@ -1,0 +1,12 @@
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url = uri('https://teavm.org/maven/repository/') }
+        maven { url = uri('https://jitpack.io') }
+    }
+}
+
+rootProject.name = 'egyir'
+
+include 'core', 'lwjgl3', 'teavm'
