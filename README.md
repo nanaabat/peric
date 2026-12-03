@@ -1,10 +1,12 @@
 # Egyir
 
-Egyir is a small slingshot game: pull a bird back, let go, and watch it fly across a field of crates and critters. It started as a single-file libGDX class project. The shot, the edge bounces, and the character animation are that project. What was missing — a Gradle build, the sprites, and a way to run it — is here, with original placeholder art standing in until real drawings are dropped into the same filenames.
+Egyir is a slingshot game. Pull a bird back from the fork, let go, and a Box2D shot arcs across the field. Crates topple, and the enemy birds break or fly off the screen. Clear every target before the shots run out. It started as a single-file libGDX class project. The Gradle build and the original placeholder art are what make it runnable.
 
-![A shot in the air, crossing toward the crate stack](docs/screenshot.png)
+![Pull the bird back. The band stretches and dots preview the arc.](docs/aim.png)
 
-![Pull back and release. The bird leaves the pocket and climbs.](docs/gameplay.gif)
+![One shot knocks the stack apart and clears the level.](docs/knockout.gif)
+
+![Game over keeps the score and offers another try.](docs/game-over.png)
 
 ## Play
 
@@ -25,12 +27,11 @@ The window is 960×540. The browser build uses the same playfield. After this br
 
 ## Controls
 
-- Press, drag, and release to shoot. While the button is held, the bird sits on the pointer. On release it leaves from that point, in the direction opposite the pull. The pull is measured from the slingshot anchor.
-- The shot starts gentle. The class project adds a little to a timer on every frame the bird is waiting or flying, and each step is the launch vector times that timer, so a shot speeds up the longer the window has been open. Give the window a few seconds, then pull back and release.
-- Left and Right arrows change the stored power value.
-- `5` turns `fixedHorizontalDistance` off. `6` turns it on. That flag is the one the class project used while tuning the shot.
+Drag the bird itself. The pull is clamped to a circle around the sling, the band stretches to the bird, and dots preview the arc. Release to launch. Speed grows with how far you pulled, and the direction is opposite the pull. Gravity bends the shot. The camera follows the bird, then pans back when it stops or leaves the screen. The next bird loads into the sling after that.
 
-The bird bounces when it reaches the left edge, the right edge, the top of the window, or the ground line.
+Mouse on the desktop jar and touch on the HTML build use the same path.
+
+You have 4 shots. A broken crate is 100 points. An enemy knocked out or destroyed is 500. Clearing the last enemy adds 1000 for each shot you did not fire. The level is won only when every enemy is gone. If the last shot ends with an enemy still standing, the game over card shows the score and a Retry button. `R` retries too.
 
 ## Build
 
@@ -38,7 +39,7 @@ Java 17 or newer. The Gradle wrapper downloads Gradle 9.9.3 on the first run. li
 
 | Command | What it does |
 | --- | --- |
-| `./gradlew test` | Checks the projectile equation and `Coord` against the class project's formulas |
+| `./gradlew test` | Checks the slingshot launch, the score rules, and the original projectile equation |
 | `./gradlew lwjgl3:run` | Opens the desktop game |
 | `./gradlew lwjgl3:jar` | Builds `lwjgl3/build/libs/Egyir-1.0.0.jar`, a runnable jar with the natives and the assets |
 | `./gradlew teavm:gdx_teavm_web_js_release_build` | Builds the HTML5 game into `teavm/build/dist/js/release/webapp` |
@@ -71,8 +72,8 @@ The class project sizes characters by dividing the texture, so the PNG's pixel s
 | `monster-1.png`, `monster-2.png` | height ÷ 8, width taken from the bird frame ÷ 25 | A 320px-tall monster draws 40px tall |
 | `crates.png` | texture ÷ 5 | A 240×240 crate draws at 48×48, and the stack steps by that width |
 | `Full-Background.png` | × 0.35 from the bottom-left | 2743×1543 fills the 960×540 window |
-| `slingshot.png` | not drawn | Its height sets the anchor: `50 + height × 0.7`. The placeholder is 96×160, so the anchor is `(128, 162)`. The fork you see is painted into the background at that spot |
-| `white-circle.png` | loaded, not drawn | The class project loaded it for a trajectory preview that was left commented out |
+| `slingshot.png` | placeholder fork | The band in play is drawn on top of the painted fork in the background |
+| `white-circle.png` | about 10px | Dots along the preview arc while you aim |
 
 The direction folders keep the original names (`AngryBirdsLeft`, `AngryBirdsUp`, `AngryBirdsDown`) so a recovered sprite sheet can be dropped in without a code change. Right-facing frames sit in the assets root, named `frame-1.png` through `frame-8.png`.
 

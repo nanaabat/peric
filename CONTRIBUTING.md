@@ -1,6 +1,6 @@
 # Contributing to Egyir
 
-Thanks for wanting to help. Egyir is a class project that now builds and runs. The useful work is the roadmap in the README: real art, a drawn slingshot, collisions, an arc, sound.
+Thanks for wanting to help. The live shot is a Box2D slingshot: pull the bird back, preview the arc, and release. Crates and enemies react to the hit, and the score and the game-over card come from `Scoreboard`.
 
 ## Setup
 
@@ -16,9 +16,9 @@ The HTML5 build is `./gradlew teavm:gdx_teavm_web_js_release_build`. Output is `
 
 ## What to keep stable
 
-`Egyir.render` is the class project's shot. The edge tests, the order they run, the texture divisors (`/30`, `/25`, `/8`, `/5`), the timer step `t += 0.00003`, and the unset `gravity3` are the game as it was turned in. A change to those numbers changes how a shot feels. Call that out in the pull request, and add or update a test when the formula itself changes.
+Launch speed, the pull radius, gravity, and the point values live in `SlingshotMath`, `KnockoutWorld`, and `Scoreboard`. Change those on purpose and cover them with a test. `ProjectileEquation` is the class project's original formula, kept so that math can still be checked on its own.
 
-`ProjectileEquation` and the `getX` / `getY` methods on `Egyir` are covered by `core/src/test/java/com/egyir/ProjectileEquationTest.java`. Run `./gradlew test` before you open a pull request.
+Run `./gradlew test` before you open a pull request.
 
 ## Art
 
@@ -26,7 +26,7 @@ Placeholders are original drawings. Generate them again with `python3 tools/gene
 
 Replacement art has to be original work, or work you have the right to contribute. Sprites from Angry Birds and other commercial games are not welcome, even as a temporary stand-in. Keep the filenames in `AssetPaths`, or change the constant and the size table in the README in the same pull request. On-screen size follows the texture size, so read that table before you export.
 
-`slingshot.png`'s height moves the anchor (`50 + height × 0.7`). If you change the height, move the painted fork in `Full-Background.png` or, better, draw the sprite from code and remove the painted one.
+The painted fork in `Full-Background.png` sits behind the band drawn in the game. If you move the anchor in `KnockoutWorld`, move that fork too.
 
 ## Sound
 

@@ -14,6 +14,7 @@ dependencies {
     implementation project(':core')
     implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+    implementation "com.badlogicgames.gdx:gdx-box2d-platform:$gdxVersion:natives-desktop"
     // Keep LWJGL current enough for Java 21+ without warnings from older natives.
     constraints {
         implementation("org.lwjgl:lwjgl:$lwjgl3Version")
