@@ -2,108 +2,49 @@ package com.egyir;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.Sprite;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
 
 /**
- * Slingshot game from the class project. The shot, the bounce checks, and the
- * draw calls are the original {@code render} method, split only so the helpers
- * live in their own files. Frame timing, texture divisors, and the order of
- * the edge tests are unchanged.
+ * Slingshot level. Drag the bird back from the fork, release, and the Box2D
+ * world carries the shot. The old projectile helpers stay so the class-project
+ * equation can still be checked on its own.
  */
 public class Egyir extends Game {
-
-    boolean isFired;
-
-    Coord mouse_pos = new Coord(0, 0);
-
-    boolean mouseReleased;
-
-    public boolean mouseReleased() {
-        mouseReleased = false;
-        return mouseReleased;
-    }
-
-    public SpriteBatch batch;
-
-    Sprite backgroundImage;
-
-    Animation<TextureRegion> birdAnimation;
-    Animation<TextureRegion> birdAnimationLeft;
-    Animation<TextureRegion> birdAnimationUp;
-    Animation<TextureRegion> birdAnimationDown;
-
-    Texture birdFrameOne;
-    Texture birdFrameTwo;
-    Texture birdFrameThree;
-    Texture birdFrameFour;
-    Texture birdFrameFive;
-    Texture birdFrameSix;
-    Texture birdFrameSeven;
-    Texture birdFrameEight;
-
-    TextureRegion currentBirdFrame;
-    TextureRegion currentBirdFrameLeft;
-    TextureRegion currentBirdFrameUp;
-    TextureRegion currentBirdFrameDown;
-
-    int numOfBirdsFrames = 8;
-    int birdXPosition = 90;
-    int birdYPosition = 195;
-    Bird b = new Bird();
-    Vector2 birdStartPosition;
-
-    Coord birdPosition = new Coord(birdXPosition, birdYPosition);
-
-    Vector2 birdInitialStartPosition;
-
-    Animation<TextureRegion> monsterBirdAnimation;
-    TextureRegion currentMonsterFrame;
-    int numoOfMonsterFrames = 2;
-
-    Animation<TextureRegion> crateAnimation;
-    TextureRegion currentCrateFrame;
-    int numOfCratesFrames = 2;
-
-    float stateTime;
-
-    int screenWidth;
-    int screenHeight;
-    int screenX;
-    int screenY;
-    float t = 0f;
-
-    public BitmapFont bitmapFont;
-    public Texture targetTexture;
-    public Sprite slingshotSprite;
-
-    float ValueY, ValueX;
 
     public float gravity3;
     public Vector2 startVelocity = new Vector2();
     public Vector2 startPoint = new Vector2();
 
-    float gravity1;
-    Vector2 gravity;
-
-    private float throwAngle = 50;
-    private float deltaTime = 0.000001f;
-    private Vector2 initialVelocity;
-
-    private ShapeRenderer shapeRenderer;
-
-    private Controller controller;
-    private ControllerLogic controllerLogic;
-
+    private SpriteBatch batch;
+    private ShapeRenderer shapes;
+    private BitmapFont font;
+    private GlyphLayout layout;
+    private Texture pixel;
     private GameAssets assets;
+    private KnockoutWorld level;
+    private OrthographicCamera worldCamera;
+    private OrthographicCamera hudCamera;
+    private final Vector3 unproject = new Vector3();
+    private float stateTime;
+
+    private static final float CARD_W = 460f;
+    private static final float CARD_H = 248f;
+    private static final float BUTTON_W = 168f;
+    private static final float BUTTON_H = 44f;
 
     public float getX(float t) {
         return startVelocity.x * t + startPoint.x;
@@ -119,280 +60,293 @@ public class Egyir extends Game {
 
     @Override
     public void create() {
-        Gdx.input.setInputProcessor(new SlingshotInput(this));
-
-        screenWidth = Gdx.graphics.getWidth();
-        screenHeight = Gdx.graphics.getHeight();
-        screenX = Gdx.input.getX();
-        screenY = Gdx.input.getY();
-
         batch = new SpriteBatch();
-
-        shapeRenderer = new ShapeRenderer();
-        bitmapFont = new BitmapFont();
-
-        gravity1 = -10f;
-
+        shapes = new ShapeRenderer();
+        font = new BitmapFont();
+        font.getData().setScale(1.35f);
+        font.setUseIntegerPositions(false);
+        layout = new GlyphLayout();
+        pixel = whitePixel();
         assets = new GameAssets();
         assets.load();
-        targetTexture = assets.targetTexture;
-        slingshotSprite = assets.slingshotSprite;
-        backgroundImage = assets.backgroundImage;
-
-        birdFrameOne = assets.birdRight[0];
-        birdFrameTwo = assets.birdRight[1];
-        birdFrameThree = assets.birdRight[2];
-        birdFrameFour = assets.birdRight[3];
-        birdFrameFive = assets.birdRight[4];
-        birdFrameSix = assets.birdRight[5];
-        birdFrameSeven = assets.birdRight[6];
-        birdFrameEight = assets.birdRight[7];
-
-        birdAnimation = assets.birdAnimation;
-        birdAnimationLeft = assets.birdAnimationLeft;
-        birdAnimationUp = assets.birdAnimationUp;
-        birdAnimationDown = assets.birdAnimationDown;
-
-        monsterBirdAnimation = assets.monsterBirdAnimation;
-        crateAnimation = assets.crateAnimation;
-
-        gravity = new Vector2(0, -9.8f);
-        float throwVelocity = Gdx.graphics.getWidth() * .3f;
-        System.out.println("THROW VELOCITY: " + throwVelocity);
-        float xx = (float) (throwVelocity * Math.sin(throwAngle * Math.PI / 180) - 110);
-        float yy = (float) (throwVelocity * Math.cos(throwAngle * Math.PI / 180) - 110);
-        initialVelocity = new Vector2(xx, yy);
-        System.out.println("INITIAL VELOCITY: " + initialVelocity);
-        System.out.print("rotatew: " + startVelocity);
-        birdStartPosition = new Vector2(50, 120);
-
-        stateTime = 0f;
-
-        controller = new Controller();
-        controllerLogic = new ControllerLogic(controller, new Vector2(128f, 50 + birdXPosition * 0.7f));
+        level = new KnockoutWorld();
+        worldCamera = new OrthographicCamera(KnockoutWorld.VIEW_W, KnockoutWorld.VIEW_H);
+        hudCamera = new OrthographicCamera(KnockoutWorld.VIEW_W, KnockoutWorld.VIEW_H);
+        hudCamera.position.set(KnockoutWorld.VIEW_W / 2f, KnockoutWorld.VIEW_H / 2f, 0f);
+        hudCamera.update();
+        Gdx.input.setInputProcessor(new PlayInput());
     }
 
     @Override
     public void render() {
-        ScreenUtils.clear(1, 0, 0, 1);
-
-        stateTime += Gdx.graphics.getDeltaTime();
-        final Vector2 pressedPosition = new Vector2();
-        final Vector2 currentPosition = new Vector2();
-        final Vector2 tmp = new Vector2();
-
-        currentBirdFrame = birdAnimation.getKeyFrame(stateTime, true);
-        currentBirdFrameLeft = birdAnimationLeft.getKeyFrame(stateTime, true);
-        currentBirdFrameUp = birdAnimationUp.getKeyFrame(stateTime, true);
-        currentBirdFrameDown = birdAnimationDown.getKeyFrame(stateTime, true);
-
-        currentMonsterFrame = monsterBirdAnimation.getKeyFrame(stateTime, true);
-
-        currentCrateFrame = crateAnimation.getKeyFrame(stateTime, true);
-
-        batch.begin();
-
         float delta = Gdx.graphics.getDeltaTime();
+        stateTime += delta;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
+            retry();
+        }
+        level.update(delta);
+        worldCamera.position.set(level.cameraX(), level.cameraY(), 0f);
+        worldCamera.update();
 
-        controllerLogic.update(delta);
-
-        backgroundImage.draw(batch);
-
-        batch.draw(currentMonsterFrame, 550, 70, currentBirdFrame.getRegionWidth() / 25, currentMonsterFrame.getRegionHeight() / 8);
-        batch.draw(currentMonsterFrame, 550, 70 + currentMonsterFrame.getRegionHeight() / 8, currentBirdFrame.getRegionWidth() / 25, currentMonsterFrame.getRegionHeight() / 8);
-        batch.draw(currentMonsterFrame, 550, 70 + (2 * currentMonsterFrame.getRegionHeight() / 8), currentBirdFrame.getRegionWidth() / 25, currentMonsterFrame.getRegionHeight() / 8);
-        batch.draw(currentCrateFrame, (580 - currentBirdFrame.getRegionWidth() / 15) - currentCrateFrame.getRegionWidth() / 3, 70, currentCrateFrame.getRegionWidth() / 5, currentCrateFrame.getRegionHeight() / 5);
-        batch.draw(currentCrateFrame, (580 - currentBirdFrame.getRegionWidth() / 15) - currentCrateFrame.getRegionWidth() / 3, (70 + currentCrateFrame.getRegionWidth() / 5), currentCrateFrame.getRegionWidth() / 5, currentCrateFrame.getRegionHeight() / 5);
-        batch.draw(currentCrateFrame, (580 - currentBirdFrame.getRegionWidth() / 15) - currentCrateFrame.getRegionWidth() / 3, (70 + 2 * currentCrateFrame.getRegionWidth() / 5), currentCrateFrame.getRegionWidth() / 5, currentCrateFrame.getRegionHeight() / 5);
-        batch.draw(currentCrateFrame, (580 - currentBirdFrame.getRegionWidth() / 15) - currentCrateFrame.getRegionWidth() / 3, (70 + 3 * currentCrateFrame.getRegionWidth() / 5), currentCrateFrame.getRegionWidth() / 5, currentCrateFrame.getRegionHeight() / 5);
-        batch.draw(currentCrateFrame, (580 - currentBirdFrame.getRegionWidth() / 15) - currentCrateFrame.getRegionWidth() / 3, (70 + 4 * currentCrateFrame.getRegionWidth() / 5), currentCrateFrame.getRegionWidth() / 5, currentCrateFrame.getRegionHeight() / 5);
-        batch.draw(currentCrateFrame, (580 - currentBirdFrame.getRegionWidth() / 15) - currentCrateFrame.getRegionWidth() / 3, (70 + 5 * currentCrateFrame.getRegionWidth() / 5), currentCrateFrame.getRegionWidth() / 5, currentCrateFrame.getRegionHeight() / 5);
-        batch.draw(currentCrateFrame, (580 - currentBirdFrame.getRegionWidth() / 15) - currentCrateFrame.getRegionWidth() / 3, (70 + 6 * currentCrateFrame.getRegionWidth() / 5), currentCrateFrame.getRegionWidth() / 5, currentCrateFrame.getRegionHeight() / 5);
+        ScreenUtils.clear(0.09f, 0.08f, 0.07f, 1f);
+        batch.setProjectionMatrix(worldCamera.combined);
+        batch.begin();
+        drawBackdrop();
+        drawPieces();
         batch.end();
 
-        float birdX = 0, birdY = 0;
-        float timeSeparation = 1f;
-        Vector2 startPointXX = new Vector2();
-        Vector2 startPointYY = new Vector2();
+        shapes.setProjectionMatrix(worldCamera.combined);
+        shapes.begin(ShapeRenderer.ShapeType.Filled);
+        drawBand();
+        shapes.end();
 
-        float velocity = 0.003f;
+        batch.begin();
+        drawSlingBird();
+        drawTrajectory();
+        batch.end();
 
-        if (controller.charging) {
+        batch.setProjectionMatrix(hudCamera.combined);
+        batch.begin();
+        drawHud();
+        batch.end();
+    }
 
-            pressedPosition.set(128f, 50 + slingshotSprite.getHeight() * 0.7f);
-            currentPosition.set(Gdx.input.getX(), Gdx.graphics.getHeight() - Gdx.input.getY());
+    private void drawBackdrop() {
+        int bands = 14;
+        float span = KnockoutWorld.WORLD_H - KnockoutWorld.GROUND_TOP;
+        float band = span / bands;
+        for (int i = 0; i < bands; i++) {
+            float t = i / (float) (bands - 1);
+            // Horizon is warm, the top of the sky is light blue, so a pan still looks like the field.
+            batch.setColor(1f + (0.46f - 1f) * t, 0.81f + (0.75f - 0.81f) * t, 0.61f + (0.86f - 0.61f) * t, 1f);
+            batch.draw(pixel, 0f, KnockoutWorld.GROUND_TOP + i * band, KnockoutWorld.WORLD_W, band + 1f);
+        }
+        batch.setColor(0.62f, 0.46f, 0.28f, 1f);
+        batch.draw(pixel, 0f, 0f, KnockoutWorld.WORLD_W, KnockoutWorld.GROUND_TOP);
+        batch.setColor(Color.WHITE);
+        assets.backgroundImage.draw(batch);
+    }
 
-            tmp.set(currentPosition).sub(pressedPosition);
-
-            ValueX = tmp.angle();
-            System.out.println("ValueXANgle: " + ValueX);
-            ValueY = tmp.len();
-            System.out.println("ValueYPower: " + ValueY);
-            startPointXX.set(ValueY, 0f);
-            startPointYY.rotate(ValueX);
-
-            batch.begin();
-            batch.draw(currentBirdFrame, Gdx.input.getX(), Gdx.graphics.getHeight() - Gdx.input.getY(), currentBirdFrame.getRegionWidth() / 30, currentBirdFrame.getRegionHeight() / 30);
-            birdStartPosition.x = Gdx.input.getX();
-            birdStartPosition.y = Gdx.graphics.getHeight() - Gdx.input.getY();
-            birdInitialStartPosition = birdStartPosition;
-
-            if (controller.fixedHorizontalDistance) {
-                timeSeparation = (15f - Gdx.input.getX()) / (startVelocity.x);
+    private void drawPieces() {
+        TextureRegion crate = assets.crateAnimation.getKeyFrame(stateTime, true);
+        TextureRegion target = assets.monsterBirdAnimation.getKeyFrame(stateTime, true);
+        TextureRegion bird = birdFrame();
+        for (int i = 0; i < level.pieces.size; i++) {
+            Piece piece = level.pieces.get(i);
+            if (piece.kind == Piece.Kind.GROUND || piece.dead) {
+                continue;
             }
+            TextureRegion region = piece.kind == Piece.Kind.BLOCK ? crate : piece.kind == Piece.Kind.TARGET ? target : bird;
+            float x = piece.body.getPosition().x * KnockoutWorld.PPM;
+            float y = piece.body.getPosition().y * KnockoutWorld.PPM;
+            float angle = piece.body.getAngle() * MathUtils.radiansToDegrees;
+            batch.draw(region, x - piece.width / 2f, y - piece.height / 2f, piece.width / 2f, piece.height / 2f,
+                    piece.width, piece.height, 1f, 1f, angle);
+        }
+    }
 
-            batch.end();
+    private void drawSlingBird() {
+        if (!level.birdInSling) {
+            return;
+        }
+        TextureRegion bird = assets.birdAnimation.getKeyFrame(stateTime, true);
+        float size = 34f;
+        batch.draw(bird, level.birdX() - size / 2f, level.birdY() - size / 2f, size, size);
+    }
 
-        } else {
+    private void drawTrajectory() {
+        if (!level.aiming) {
+            return;
+        }
+        float dot = 10f;
+        for (int i = 0; i < level.trajectoryCount; i++) {
+            float fade = 1f - (i / (float) level.trajectoryX.length);
+            batch.setColor(1f, 1f, 1f, 0.35f + 0.55f * fade);
+            batch.draw(assets.targetTexture, level.trajectoryX[i] - dot / 2f, level.trajectoryY[i] - dot / 2f, dot, dot);
+        }
+        batch.setColor(Color.WHITE);
+    }
 
-            if (isFired) {
-                if (controller.fixedHorizontalDistance)
-                    velocity = getTForGivenX(0.004f);
-            }
+    private void drawBand() {
+        if (!level.birdInSling) {
+            return;
+        }
+        shapes.setColor(0.36f, 0.22f, 0.12f, 1f);
+        float x = level.birdX();
+        float y = level.birdY();
+        shapes.rectLine(KnockoutWorld.FORK_LEFT_X, KnockoutWorld.FORK_Y, x, y, level.aiming ? 5f : 3.5f);
+        shapes.rectLine(KnockoutWorld.FORK_RIGHT_X, KnockoutWorld.FORK_Y, x, y, level.aiming ? 5f : 3.5f);
+    }
 
-            System.out.println("Outside OF BOUNDS FOR X");
-
-            startVelocity.set(-ValueY, 0f);
-            System.out.println("Start velocity power: " + startVelocity);
-            startVelocity.rotate(ValueX);
-            System.out.println("Start velocity rotate: " + startVelocity);
-
-            birdX = getX(t);
-            birdY = getY(t);
-
-            if (birdStartPosition.x >= screenWidth - currentBirdFrame.getRegionWidth() / 25) {
-                birdX = -birdX;
-
-                batch.begin();
-
-                batch.draw(currentBirdFrameLeft, birdStartPosition.x, birdStartPosition.y, currentBirdFrame.getRegionWidth() / 30, currentBirdFrame.getRegionHeight() / 30);
-
-                batch.end();
-
-                birdStartPosition.x += birdX;
-                birdStartPosition.y += birdY;
-
-                t += 0.00003;
-            }
-
-            if (birdStartPosition.x <= 5) {
-                birdX = -birdX;
-
-                batch.begin();
-
-                batch.draw(currentBirdFrame, birdStartPosition.x, birdStartPosition.y, currentBirdFrame.getRegionWidth() / 30, currentBirdFrame.getRegionHeight() / 30);
-
-                batch.end();
-
-                birdStartPosition.x += birdX;
-                birdStartPosition.y += birdY;
-
-                t += 0.00003;
-            }
-            if (birdStartPosition.y >= screenHeight - currentBirdFrame.getRegionHeight() / 25) {
-                System.out.println("OUTSIDE OF BOUNDS FOR Y");
-
-                birdX = -birdX;
-                birdY = -birdY;
-
-                batch.begin();
-
-                batch.draw(currentBirdFrame, birdStartPosition.x, birdStartPosition.y, currentBirdFrame.getRegionWidth() / 30, currentBirdFrame.getRegionHeight() / 30);
-
-                batch.end();
-
-                birdStartPosition.x += birdX;
-                birdStartPosition.y += birdY;
-
-                t += 0.00003;
-            }
-            if (birdStartPosition.y <= 75) {
-
-                System.out.println("OUTSIDE OF BOUNDS FOR Y LEFT");
-
-                birdY = -birdY;
-
-                batch.begin();
-
-                batch.draw(currentBirdFrame, birdStartPosition.x, birdStartPosition.y, currentBirdFrame.getRegionWidth() / 30, currentBirdFrame.getRegionHeight() / 30);
-
-                batch.end();
-
-                birdStartPosition.x += birdX;
-                birdStartPosition.y += birdY;
-
-                t += 0.00003;
-
-            } else {
-
-                startVelocity.set(-ValueY, 0f);
-                System.out.println("Start velocity power: " + startVelocity);
-                startVelocity.rotate(ValueX);
-                System.out.println("Start velocity rotate: " + startVelocity);
-
-                birdX = getX(t);
-                birdY = getY(t);
-
-                batch.begin();
-
-                batch.draw(currentBirdFrame, birdStartPosition.x, birdStartPosition.y, currentBirdFrame.getRegionWidth() / 30, currentBirdFrame.getRegionHeight() / 30);
-
-                batch.end();
-
-                birdStartPosition.x += birdX;
-                birdStartPosition.y += birdY;
-
-                t += 0.00003;
+    private TextureRegion birdFrame() {
+        if (level.birdInFlight()) {
+            for (int i = 0; i < level.pieces.size; i++) {
+                Piece piece = level.pieces.get(i);
+                if (piece.kind == Piece.Kind.BIRD && !piece.dead) {
+                    float vx = piece.body.getLinearVelocity().x;
+                    if (vx < -0.2f) {
+                        return assets.birdAnimationLeft.getKeyFrame(stateTime, true);
+                    }
+                    break;
+                }
             }
         }
+        return assets.birdAnimation.getKeyFrame(stateTime, true);
+    }
 
-        if (Gdx.input.isKeyPressed(Keys.RIGHT)) {
-            controller.power += 10f * Gdx.graphics.getDeltaTime();
+    private void drawHud() {
+        font.getData().setScale(1.35f);
+        font.setColor(0.99f, 0.99f, 0.99f, 1f);
+        font.draw(batch, "Score " + level.scoreboard.score, 24f, KnockoutWorld.VIEW_H - 22f);
+        String shots = "Shots " + level.scoreboard.shotsLeft;
+        layout.setText(font, shots);
+        font.draw(batch, shots, KnockoutWorld.VIEW_W - 24f - layout.width, KnockoutWorld.VIEW_H - 22f);
+        if (level.scoreboard.phase == Scoreboard.Phase.PLAYING && level.birdInSling && !level.aiming) {
+            font.getData().setScale(1.15f);
+            font.setColor(1f, 1f, 1f, 0.85f);
+            String hint = "Drag the bird back, then release";
+            layout.setText(font, hint);
+            font.draw(batch, hint, (KnockoutWorld.VIEW_W - layout.width) / 2f, 78f);
+        }
+        if (level.scoreboard.phase != Scoreboard.Phase.PLAYING) {
+            drawOutcome();
+        }
+        font.setColor(Color.WHITE);
+    }
+
+    private void drawOutcome() {
+        boolean won = level.scoreboard.phase == Scoreboard.Phase.WON;
+        float cardX = (KnockoutWorld.VIEW_W - CARD_W) / 2f;
+        float cardY = (KnockoutWorld.VIEW_H - CARD_H) / 2f;
+        batch.setColor(0.02f, 0.02f, 0.02f, 0.55f);
+        batch.draw(pixel, 0f, 0f, KnockoutWorld.VIEW_W, KnockoutWorld.VIEW_H);
+        batch.setColor(0.12f, 0.11f, 0.10f, 0.96f);
+        batch.draw(pixel, cardX, cardY, CARD_W, CARD_H);
+        batch.setColor(Color.WHITE);
+
+        font.getData().setScale(1.8f);
+        font.setColor(0.99f, 0.99f, 0.99f, 1f);
+        String title = won ? "Level clear" : "Game over";
+        layout.setText(font, title);
+        font.draw(batch, title, cardX + (CARD_W - layout.width) / 2f, cardY + CARD_H - 48f);
+
+        font.getData().setScale(1.3f);
+        String scoreLine = "Score " + level.scoreboard.score;
+        layout.setText(font, scoreLine);
+        font.draw(batch, scoreLine, cardX + (CARD_W - layout.width) / 2f, cardY + CARD_H - 96f);
+        if (won) {
+            String bonus = "Unused shots +" + level.scoreboard.unusedShotBonus;
+            layout.setText(font, bonus);
+            font.setColor(0.75f, 0.75f, 0.75f, 1f);
+            font.draw(batch, bonus, cardX + (CARD_W - layout.width) / 2f, cardY + CARD_H - 132f);
         }
 
-        if (Gdx.input.isKeyPressed(Keys.LEFT)) {
-            controller.power -= 10f * Gdx.graphics.getDeltaTime();
-        }
+        float buttonX = cardX + (CARD_W - BUTTON_W) / 2f;
+        float buttonY = cardY + 28f;
+        batch.setColor(0.99f, 0.99f, 0.99f, 1f);
+        batch.draw(pixel, buttonX, buttonY, BUTTON_W, BUTTON_H);
+        font.getData().setScale(1.3f);
+        font.setColor(0.09f, 0.08f, 0.07f, 1f);
+        layout.setText(font, "Retry");
+        font.draw(batch, "Retry", buttonX + (BUTTON_W - layout.width) / 2f, buttonY + 30f);
+        batch.setColor(Color.WHITE);
+    }
 
-        if (Gdx.input.isKeyPressed(Keys.NUM_5)) {
-            controller.fixedHorizontalDistance = false;
+    private boolean retryHit(float screenX, float screenY) {
+        if (level.scoreboard.playing()) {
+            return false;
         }
+        float x = screenX;
+        float y = KnockoutWorld.VIEW_H - screenY;
+        float cardX = (KnockoutWorld.VIEW_W - CARD_W) / 2f;
+        float cardY = (KnockoutWorld.VIEW_H - CARD_H) / 2f;
+        float buttonX = cardX + (CARD_W - BUTTON_W) / 2f;
+        float buttonY = cardY + 28f;
+        return x >= buttonX && x <= buttonX + BUTTON_W && y >= buttonY && y <= buttonY + BUTTON_H;
+    }
 
-        if (Gdx.input.isKeyPressed(Keys.NUM_6)) {
-            controller.fixedHorizontalDistance = true;
-        }
+    private void retry() {
+        level.dispose();
+        level = new KnockoutWorld();
+        stateTime = 0f;
+    }
+
+    private Texture whitePixel() {
+        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixmap.setColor(Color.WHITE);
+        pixmap.fill();
+        Texture texture = new Texture(pixmap);
+        pixmap.dispose();
+        return texture;
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        // The playfield stays 960×540 on both the desktop window and the page.
     }
 
     @Override
     public void dispose() {
+        if (level != null) {
+            level.dispose();
+        }
         if (batch != null) {
             batch.dispose();
         }
-        // The class project disposed the batch and the eight right-facing frames.
-        disposeFrame(birdFrameOne);
-        disposeFrame(birdFrameTwo);
-        disposeFrame(birdFrameThree);
-        disposeFrame(birdFrameFour);
-        disposeFrame(birdFrameFive);
-        disposeFrame(birdFrameSix);
-        disposeFrame(birdFrameSeven);
-        disposeFrame(birdFrameEight);
+        if (shapes != null) {
+            shapes.dispose();
+        }
+        if (font != null) {
+            font.dispose();
+        }
+        if (pixel != null) {
+            pixel.dispose();
+        }
         if (assets != null) {
-            // Those eight frames are assets.birdRight, already disposed above.
-            assets.birdRight = new Texture[0];
             assets.dispose();
-        }
-        if (shapeRenderer != null) {
-            shapeRenderer.dispose();
-        }
-        if (bitmapFont != null) {
-            bitmapFont.dispose();
         }
     }
 
-    private static void disposeFrame(Texture texture) {
-        if (texture != null) {
-            texture.dispose();
+    private final class PlayInput extends InputAdapter {
+        @Override
+        public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+            if (pointer != 0) {
+                return false;
+            }
+            if (retryHit(screenX, screenY)) {
+                retry();
+                return true;
+            }
+            Vector3 world = worldPoint(screenX, screenY);
+            return level.tryGrab(world.x, world.y);
+        }
+
+        @Override
+        public boolean touchDragged(int screenX, int screenY, int pointer) {
+            if (pointer != 0 || !level.aiming) {
+                return false;
+            }
+            Vector3 world = worldPoint(screenX, screenY);
+            level.drag(world.x, world.y);
+            return true;
+        }
+
+        @Override
+        public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+            if (pointer != 0) {
+                return false;
+            }
+            if (level.aiming) {
+                level.release();
+                return true;
+            }
+            return false;
+        }
+
+        private Vector3 worldPoint(int screenX, int screenY) {
+            unproject.set(screenX, screenY, 0f);
+            worldCamera.unproject(unproject);
+            return unproject;
         }
     }
 }

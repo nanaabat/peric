@@ -12,7 +12,13 @@ java.targetCompatibility = 17
 java.sourceCompatibility = 17
 
 dependencies {
-    implementation project(':core')
+    implementation(project(':core')) {
+        // The desktop Box2D jar is JNI. TeaVM compiles the pure-Java GWT port instead.
+        exclude group: 'com.badlogicgames.gdx', module: 'gdx-box2d'
+    }
+    implementation("com.badlogicgames.gdx:gdx-box2d-gwt:$gdxVersion") {
+        exclude group: 'com.google.gwt', module: 'gwt-user'
+    }
     implementation "com.github.xpenatan.gdx-teavm:backend-web:$gdxTeaVMVersion"
 }
 
